@@ -3,4 +3,6 @@
 
 void bubble_sort(int count);
 
+void TreeSort(int count);
+
 #endif

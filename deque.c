@@ -40,11 +40,6 @@ void push_back(int number) {
 }
 
 int pop_front(void) {
-    if (BegL == NULL) {
-        fprintf(stderr, "Ошибка: дек пуст\n");
-        exit(EXIT_FAILURE);
-    }
-
     Elem *p = BegL;
     int number = p->inf;
 
