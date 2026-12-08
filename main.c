@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "deque.h"
 #include "sort.h"
@@ -8,6 +9,10 @@ int main(int argc, char *argv[]) {
     FILE *fp;
     int count, number;
     int ch;
+
+    clock_t start, end;
+    double bubble_time, tree_time;
+    long long t;
 
     if (argc != 1) {
         if (argc != 3 || strcmp(argv[1], "--file") != 0) {
@@ -37,6 +42,7 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
+
     printf("Введите количество чисел:\n");
 
     if (scanf("%d", &count) != 1 || count <= 0) {
@@ -59,6 +65,7 @@ int main(int argc, char *argv[]) {
 
         push_back(number);
     }
+
 
     fp = fopen("result.txt", "w");
 
@@ -84,8 +91,13 @@ int main(int argc, char *argv[]) {
 
 
 
+    start = clock();
 
     bubble_sort(count);
+
+    end = clock();
+
+    bubble_time = (double)(end - start) / CLOCKS_PER_SEC;
 
     printf("Пузырьковая сортировка:\n");
     fprintf(fp, "Пузырьковая сортировка:\n");
@@ -110,6 +122,7 @@ int main(int argc, char *argv[]) {
         printf("Ошибка закрытия файла\n");
         return 1;
     }
+
 
     fp = fopen("result.txt", "r");
 
@@ -139,7 +152,6 @@ int main(int argc, char *argv[]) {
     fclose(fp);
 
 
-
     fp = fopen("result.txt", "a");
 
     if (fp == NULL) {
@@ -152,7 +164,13 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    start = clock();
+
     TreeSort(count);
+
+    end = clock();
+
+    tree_time = (double)(end - start) / CLOCKS_PER_SEC;
 
     printf("Пирамидальная сортировка:\n");
     fprintf(fp, "Пирамидальная сортировка:\n");
@@ -166,6 +184,39 @@ int main(int argc, char *argv[]) {
 
     printf("\n");
     fprintf(fp, "\n");
+
+
+
+    printf("\nВремя выполнения сортировок:\n");
+    fprintf(fp, "\nВремя выполнения сортировок:\n");
+
+    t = (long long)(bubble_time * 1000000 + 0.5);
+
+    if (t == 0) {
+        printf("Улучшенная пузырьковая: время слишком мало для измерения\n");
+        fprintf(fp, "Улучшенная пузырьковая: время слишком мало для измерения\n");
+    } else {
+        printf("Улучшенная пузырьковая: %lld,%06lld с\n",
+               t / 1000000, t % 1000000);
+
+        fprintf(fp, "Улучшенная пузырьковая: %lld,%06lld с\n",
+                t / 1000000, t % 1000000);
+    }
+
+
+    t = (long long)(tree_time * 1000000 + 0.5);
+
+    if (t == 0) {
+        printf("Пирамидальная: время слишком мало для измерения\n");
+        fprintf(fp, "Пирамидальная: время слишком мало для измерения\n");
+    } else {
+        printf("Пирамидальная: %lld,%06lld с\n",
+               t / 1000000, t % 1000000);
+
+        fprintf(fp, "Пирамидальная: %lld,%06lld с\n",
+                t / 1000000, t % 1000000);
+    }
+
 
     if (ferror(fp)) {
         printf("Ошибка записи файла\n");
