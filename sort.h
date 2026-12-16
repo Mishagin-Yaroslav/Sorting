@@ -1,8 +1,6 @@
-#ifndef SORT_H
-#define SORT_H
+#define MARK 1000000000
+#define STOP 1000000001
 
-void bubble_sort(int count);
+void bubble_sort(Deque *d);
 
-void TreeSort(int count);
-
-#endif
+void tree_sort(Deque *d);

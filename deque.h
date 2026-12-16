@@ -4,13 +4,15 @@ typedef struct elem {
     struct elem *right;
 } Elem;
 
-int is_empty(void);
+typedef struct {
+    Elem *BegL;
+    Elem *EndL;
+} Deque;
 
+int is_empty(Deque *d);
 
-void push_front(int number);
+void push_front(Deque *d, int number);
+void push_back(Deque *d, int number);
 
-void push_back(int number);
-
-int pop_front(void);
-
-int pop_back(void);
+int pop_front(Deque *d);
+int pop_back(Deque *d);

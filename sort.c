@@ -1,172 +1,198 @@
+#include <stddef.h>
+
 #include "deque.h"
 #include "sort.h"
 
-void bubble_sort(int count) {
-    if (is_empty() || count <= 1) {
+void bubble_sort(Deque *d) {
+    int a, b;
+
+    if (is_empty(d)) {
         return;
     }
 
-    int left = 0;
-    int right = count - 1;
+    push_back(d, MARK);
+    push_back(d, STOP);
 
-    while (left < right) {
-        int swapped = 0;
-
-
-        for (int i = 0; i < left; i++) {
-            push_back(pop_front());
+    while (1) {
+        a = pop_front(d);
+        if (a == MARK) {
+            break;
         }
+        push_front(d, a);
 
-        int current = pop_front();
-        for (int i = left; i < right; i++) {
-            int next = pop_front();
-            if (current > next) {
-                push_back(next);
-                swapped = 1;
+        while (1) {
+            a = pop_front(d);
+            b = pop_front(d);
+            if (b == MARK) {
+                break;
+            }
+            if (a > b) {
+                push_back(d, b);
+                push_front(d, a);
             } else {
-                push_back(current);
-                current = next;
+                push_back(d, a);
+                push_front(d, b);
             }
         }
-        push_back(current);
 
+        push_back(d, MARK);
+        push_back(d, a);
 
-        for (int i = 0; i < count - 1 - right; i++) {
-            push_back(pop_front());
+        while ((b = pop_front(d)) != STOP) {
+            push_back(d, b);
         }
-
-        if (!swapped) {
-            break;
-        }
-        right--;
-        if (left >= right) {
-            break;
-        }
-
-        swapped = 0;
-
-
-        for (int i = 0; i < count - 1 - right; i++) {
-            push_front(pop_back());
-        }
-
-        current = pop_back();
-        for (int i = right; i > left; i--) {
-            int next = pop_back();
-            if (next > current) {
-                push_front(next);
-                swapped = 1;
-            } else {
-                push_front(current);
-                current = next;
-            }
-        }
-        push_front(current);
-
-
-        for (int i = 0; i < left; i++) {
-            push_front(pop_back());
-        }
-
-        if (!swapped) {
-            break;
-        }
-        left++;
+        push_back(d, STOP);
     }
+
+    pop_back(d);
 }
 
-void TreeRebuild(int r, int q) {
-    int i = r;
-    int pp = 0;
+void tree_rebuild(Deque *d, int i, int v, int parent) {
+    int left, right;
 
-    while (i < (q + 1) / 2 && !pp) {
-        int j = 2 * i + 1;
-
-        for (int k = 0; k < i; k++) {
-            push_back(pop_front());
-        }
-
-        int v = pop_front();
-
-        for (int k = i + 1; k < j; k++) {
-            push_back(pop_front());
-        }
-
-        int left = pop_front();
-        int right = 0;
-
-        if (j < q) {
-            right = pop_front();
-        }
-
-        int child = left;
-        int next = j;
-
-        if (j < q && right > left) {
-            child = right;
-            next = j + 1;
-        }
-
-        if (v >= child) {
-            pp = 1;
-        } else {
-            if (next == j) {
-                left = v;
-            } else {
-                right = v;
-            }
-
-            v = child;
-        }
-
-        if (j < q) {
-            push_front(right);
-        }
-
-        push_front(left);
-
-        for (int k = i + 1; k < j; k++) {
-            push_front(pop_back());
-        }
-
-        push_front(v);
-
-        for (int k = 0; k < i; k++) {
-            push_front(pop_back());
-        }
-
-        i = next;
-    }
-}
-
-void TreeSort(int count) {
-    if (is_empty() || count <= 1) {
+    if (i > parent) {
+        push_front(d, v);
         return;
     }
 
-    int k = count / 2;
-
-    for (int i = k - 1; i >= 0; i--) {
-        TreeRebuild(i, count - 1);
+    for (int k = 0; k < i; k++) {
+        push_back(d, pop_front(d));
     }
 
-    for (int i = count - 1; i >= 1; i--) {
-        int maximum = pop_front();
+    left = pop_front(d);
+    right = pop_front(d);
 
-        for (int j = 0; j < count - 1 - i; j++) {
-            push_front(pop_back());
+    if (right != MARK && right > left && right > v) {
+        push_back(d, left);
+
+        tree_rebuild(d, 2 * i + 2, v, parent);
+
+        push_front(d, pop_back(d));
+        v = right;
+
+    } else if (left > v) {
+        push_front(d, right);
+
+        tree_rebuild(d, 2 * i + 1, v, parent);
+
+        v = left;
+
+    } else {
+        push_front(d, right);
+        push_front(d, left);
+    }
+
+    for (int k = 0; k < i; k++) {
+        push_front(d, pop_back(d));
+    }
+
+    push_front(d, v);
+}
+
+int has_child(Deque *d, int i) {
+    int j = 2 * i + 1;
+    int k = 0;
+    int number;
+
+    while (k < j) {
+        number = pop_front(d);
+        if (number == MARK) {
+            push_front(d, number);
+            break;
+        }
+        push_back(d, number);
+        k++;
+    }
+
+    number = pop_front(d);
+    push_front(d, number);
+
+    while (k > 0) {
+        push_front(d, pop_back(d));
+        k--;
+    }
+
+    return number != MARK;
+}
+
+int last_parent(Deque *d, int *pair) {
+    int parent = -1;
+    int number;
+    *pair = 0;
+
+    push_back(d, pop_front(d));
+
+    while ((number = pop_front(d)) != MARK) {
+        push_back(d, number);
+        parent++;
+
+        number = pop_front(d);
+
+        if (number == MARK) {
+            *pair = 1;
+            break;
         }
 
-        int last = pop_back();
+        push_back(d, number);
+    }
 
-        push_back(maximum);
+    push_back(d, MARK);
 
-        for (int j = 0; j < count - 1 - i; j++) {
-            push_back(pop_front());
+    return parent;
+}
+
+void tree_sort(Deque *d) {
+    int pair;
+    int parent;
+    int v;
+
+    if (is_empty(d)) {
+        return;
+    }
+
+    Deque sorted = {NULL, NULL};
+
+    push_back(d, MARK);
+
+    parent = last_parent(d, &pair);
+
+    for (int i = 0; i < parent; i++) {
+        push_back(d, pop_front(d));
+    }
+
+    for (int i = parent; i >= 0; i--) {
+        v = pop_front(d);
+
+        tree_rebuild(d, i, v, parent);
+
+        if (i > 0) {
+            push_front(d, pop_back(d));
+        }
+    }
+
+    pop_back(d);
+
+    while (!is_empty(d)) {
+        push_front(&sorted, pop_front(d));
+
+        if (is_empty(d)) {
+            break;
         }
 
-        push_front(last);
+        v = pop_back(d);
 
-        TreeRebuild(0, i - 1);
+        pair = !pair;
+
+        if (!pair) {
+            parent--;
+        }
+
+        push_back(d, MARK);
+        tree_rebuild(d, 0, v, parent);
+        pop_back(d);
+    }
+
+    while (!is_empty(&sorted)) {
+        push_back(d, pop_front(&sorted));
     }
 }

@@ -1,3 +1,7 @@
+.PHONY: all run
+
+all: sorting.exe
+
 sorting.exe: main.o deque.o sort.o
 	gcc main.o deque.o sort.o -o sorting.exe
 
@@ -10,8 +14,5 @@ deque.o: deque.c deque.h
 sort.o: sort.c sort.h deque.h
 	gcc -c sort.c -o sort.o
 
-run: sorting.exe
+run:
 	./sorting.exe
-
-clean:
-	rm -f sorting.exe *.o

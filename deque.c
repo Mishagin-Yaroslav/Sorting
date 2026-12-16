@@ -1,71 +1,64 @@
-#include <stdio.h>
 #include <stdlib.h>
-
 #include "deque.h"
 
-Elem *BegL = NULL;
-Elem *EndL = NULL;
-
-int is_empty(void) {
-    return BegL == NULL;
+int is_empty(Deque *d) {
+    return d->BegL == NULL && d->EndL == NULL;
 }
 
-void push_front(int number) {
+void push_front(Deque *d, int number) {
     Elem *p = malloc(sizeof(Elem));
-
     p->inf = number;
     p->left = NULL;
-    p->right = BegL;
+    p->right = d->BegL;
 
-    if (BegL == NULL) {
-        EndL = p;
+    if (is_empty(d)) {
+        d->EndL = p;
     } else {
-        BegL->left = p;
+        d->BegL->left = p;
     }
-    BegL = p;
+
+    d->BegL = p;
 }
 
-void push_back(int number) {
-    Elem *p = (Elem*)malloc(sizeof(Elem));
-
+void push_back(Deque *d, int number) {
+    Elem *p = malloc(sizeof(Elem));
     p->inf = number;
-    p->left = EndL;
+    p->left = d->EndL;
     p->right = NULL;
-    if (EndL == NULL) {
-        BegL = p;
+
+    if (is_empty(d)) {
+        d->BegL = p;
     } else {
-        EndL->right = p;
+        d->EndL->right = p;
     }
-    EndL = p;
+
+    d->EndL = p;
 }
 
-int pop_front(void) {
-    Elem *p = BegL;
+int pop_front(Deque *d) {
+    Elem *p = d->BegL;
     int number = p->inf;
+    d->BegL = p->right;
 
-    BegL = p->right;
-
-    if (BegL != NULL) {
-        BegL->left = NULL;
+    if (d->BegL != NULL) {
+        d->BegL->left = NULL;
     } else {
-        EndL = NULL;
+        d->EndL = NULL;
     }
 
     free(p);
     return number;
 }
 
-int pop_back(void)
-{
-    Elem *p = EndL;
+int pop_back(Deque *d) {
+    Elem *p = d->EndL;
     int number = p->inf;
+    d->EndL = p->left;
 
-    EndL = p->left;
-
-    if (EndL != NULL) {
-        EndL->right = NULL;
+    if (d->EndL != NULL) {
+        d->EndL->right = NULL;
     } else {
-        BegL = NULL;
+        d->BegL = NULL;
     }
 
     free(p);

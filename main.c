@@ -1,65 +1,17 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include <stdlib.h>
-#include <errno.h>
-#include <limits.h>
 
 #include "deque.h"
 #include "sort.h"
 
-
-int read_int(FILE *fp, int *number) {
-    char token[128];
-    char *end;
-    long value;
-
-    if (fscanf(fp, "%127s", token) != 1) {
-        return 0;
-    }
-
-    if (strlen(token) == sizeof(token) - 1) {
-        return 0;
-    }
-
-    errno = 0;
-    value = strtol(token, &end, 10);
-
-    if (errno == ERANGE || end == token || *end != '\0'
-        || value < INT_MIN || value > INT_MAX) {
-        return 0;
-    }
-
-    *number = (int)value;
-
-    return 1;
-}
-
-
-void clear_input(void) {
-    char rest[256];
-
-    while (fgets(rest, sizeof(rest), stdin) != NULL) {
-        if (strchr(rest, '\n') != NULL) {
-            break;
-        }
-    }
-}
-
-
 int main(int argc, char *argv[]) {
     FILE *fp;
-    int count, number;
-    int ch;
-    int repeat;
-    int failed;
-    char token[128];
-
-    clock_t start, end;
-    double bubble_time, tree_time;
-    long long t;
-
-
+    char line[256];
+    int number;
+    char token[10];
+    int length, end, too_long;
 
     if (argc != 1) {
         if (argc != 3 || strcmp(argv[1], "--file") != 0) {
@@ -74,105 +26,93 @@ int main(int argc, char *argv[]) {
             return 1;
         }
 
-        while ((ch = getc(fp)) != EOF) {
-            putchar(ch);
+        while (fgets(line, sizeof(line), fp) != NULL) {
+            printf("%s", line);
         }
 
-        if (ferror(fp)) {
-            printf("Ошибка чтения файла\n");
-            fclose(fp);
-            return 1;
-        }
-
-        if (fclose(fp) != 0) {
-            printf("Ошибка закрытия файла\n");
-            return 1;
-        }
-
-        return 0;
+        fclose(fp);
+        printf("\n");
     }
 
-
     while (1) {
-        failed = 0;
+        Deque d1 = {NULL, NULL};
+        Deque d2 = {NULL, NULL};
 
-        do {
+        printf("Введите целые числа через пробел:\n");
 
+        length = 0, end = 0, too_long = 0;
 
-
-            printf("Введите количество чисел:\n");
-
-            if (!read_int(stdin, &count) || count <= 0) {
-                printf("Некорректное количество чисел\n");
-                clear_input();
-                break;
+        while (!end) {
+            if (fgets(line, sizeof(line), stdin) == NULL) {
+                strcpy(line, "\n");
             }
 
+            for (int i = 0; line[i] != '\0'; i++) {
+                if (line[i] == ' ' || line[i] == '\n') {
+                    if (length > 0) {
+                        token[length] = '\0';
 
+                        if (!too_long) {
+                            push_back(&d1, atoi(token));
+                        }
 
-            printf("Введите числа через пробел:\n");
+                        length = 0;
+                    }
 
-            for (int i = 0; i < count; i++) {
-                if (!read_int(stdin, &number)) {
-                    printf("Ошибка ввода\n");
-
-                    clear_input();
-
-                    failed = 1;
-                    break;
+                    if (line[i] == '\n') {
+                        end = 1;
+                    }
+                } else if (length < 9) {
+                    token[length++] = line[i];
+                } else {
+                    too_long = 1;
                 }
+            }
+        }
 
-                push_back(number);
+        if (too_long || is_empty(&d1)) {
+            if (too_long) {
+                printf("Пользователь ввёл слишком длинное число\n");
+            } else {
+                printf("Ошибка ввода\n");
             }
 
-            if (failed) {
-                break;
+            while (!is_empty(&d1)) {
+                pop_front(&d1);
             }
-
-            clear_input();
-
-
+        } else {
             fp = fopen("result.txt", "w");
 
             if (fp == NULL) {
                 printf("Не удалось открыть файл\n");
-                break;
+
+                while (!is_empty(&d1)) {
+                    pop_front(&d1);
+                }
+
+                return 1;
             }
 
             fprintf(fp, "Исходный ряд:\n");
+            push_back(&d1, MARK);
 
-            for (int i = 0; i < count; i++) {
-                number = pop_front();
-
+            while ((number = pop_front(&d1)) != MARK) {
                 fprintf(fp, "%d ", number);
-
-                push_back(number);
+                push_back(&d1, number);
+                push_back(&d2, number);
             }
 
             fprintf(fp, "\n");
 
-            if (ferror(fp)) {
-                printf("Ошибка записи файла\n");
-                fclose(fp);
-                break;
-            }
-
-
-
-            start = clock();
-
-            bubble_sort(count);
-
-            end = clock();
-
-            bubble_time = (double)(end - start) / CLOCKS_PER_SEC;
+            clock_t start = clock();
+            bubble_sort(&d1);
+            double bubble_time = (double)(clock() - start) / CLOCKS_PER_SEC;
 
             printf("Пузырьковая сортировка:\n");
             fprintf(fp, "Пузырьковая сортировка:\n");
 
-            while (!is_empty()) {
-                number = pop_front();
-
+            while (!is_empty(&d1)) {
+                number = pop_front(&d1);
                 printf("%d ", number);
                 fprintf(fp, "%d ", number);
             }
@@ -180,73 +120,15 @@ int main(int argc, char *argv[]) {
             printf("\n");
             fprintf(fp, "\n");
 
-            if (ferror(fp)) {
-                printf("Ошибка записи файла\n");
-                fclose(fp);
-                break;
-            }
-
-            if (fclose(fp) != 0) {
-                printf("Ошибка закрытия файла\n");
-                break;
-            }
-
-
-            fp = fopen("result.txt", "r");
-
-            if (fp == NULL) {
-                printf("Не удалось открыть файл\n");
-                break;
-            }
-
-            while ((ch = getc(fp)) != '\n' && ch != EOF) {
-            }
-
-            for (int i = 0; i < count; i++) {
-                if (!read_int(fp, &number)) {
-                    printf("Ошибка чтения числа\n");
-
-                    fclose(fp);
-
-                    failed = 1;
-                    break;
-                }
-
-                push_back(number);
-            }
-
-            if (failed) {
-                break;
-            }
-
-            if (fclose(fp) != 0) {
-                printf("Ошибка закрытия файла\n");
-                break;
-            }
-
-
-
-            fp = fopen("result.txt", "a");
-
-            if (fp == NULL) {
-                printf("Не удалось открыть файл\n");
-                break;
-            }
-
             start = clock();
-
-            TreeSort(count);
-
-            end = clock();
-
-            tree_time = (double)(end - start) / CLOCKS_PER_SEC;
+            tree_sort(&d2);
+            double tree_time = (double)(clock() - start) / CLOCKS_PER_SEC;
 
             printf("Пирамидальная сортировка:\n");
             fprintf(fp, "Пирамидальная сортировка:\n");
 
-            while (!is_empty()) {
-                number = pop_front();
-
+            while (!is_empty(&d2)) {
+                number = pop_front(&d2);
                 printf("%d ", number);
                 fprintf(fp, "%d ", number);
             }
@@ -254,89 +136,66 @@ int main(int argc, char *argv[]) {
             printf("\n");
             fprintf(fp, "\n");
 
-
+            int bubble_ms = (int)(bubble_time * 1000 + 0.5);
+            int tree_ms = (int)(tree_time * 1000 + 0.5);
 
             printf("\nВремя выполнения сортировок:\n");
             fprintf(fp, "\nВремя выполнения сортировок:\n");
 
-            t = (long long)(bubble_time * 1000 + 0.5);
-
-            if (t == 0) {
+            if (bubble_ms == 0) {
                 printf("Пузырьковая: время слишком мало для измерения\n");
                 fprintf(fp, "Пузырьковая: время слишком мало для измерения\n");
             } else {
-                printf("Пузырьковая: %lld,%03lld с\n",
-                       t / 1000, t % 1000);
-
-                fprintf(fp, "Пузырьковая: %lld,%03lld с\n",
-                        t / 1000, t % 1000);
+                printf("Пузырьковая: %d,%03d с\n",
+                       bubble_ms / 1000, bubble_ms % 1000);
+                fprintf(fp, "Пузырьковая: %d,%03d с\n",
+                        bubble_ms / 1000, bubble_ms % 1000);
             }
 
-
-            t = (long long)(tree_time * 1000 + 0.5);
-
-            if (t == 0) {
+            if (tree_ms == 0) {
                 printf("Пирамидальная: время слишком мало для измерения\n");
                 fprintf(fp, "Пирамидальная: время слишком мало для измерения\n");
             } else {
-                printf("Пирамидальная: %lld,%03lld с\n",
-                       t / 1000, t % 1000);
-
-                fprintf(fp, "Пирамидальная: %lld,%03lld с\n",
-                        t / 1000, t % 1000);
-            }
-
-
-            if (ferror(fp)) {
-                printf("Ошибка записи файла\n");
-                fclose(fp);
-                break;
+                printf("Пирамидальная: %d,%03d с\n",
+                       tree_ms / 1000, tree_ms % 1000);
+                fprintf(fp, "Пирамидальная: %d,%03d с\n",
+                        tree_ms / 1000, tree_ms % 1000);
             }
 
             if (fclose(fp) != 0) {
-                printf("Ошибка закрытия файла\n");
-                break;
+                printf("Ошибка работы с файлом\n");
+                return 1;
             }
 
             printf("Результаты сохранены в result.txt\n");
-
-        } while (0);
-
-
-
-        while (!is_empty()) {
-            pop_front();
         }
 
-
-        if (feof(stdin) || ferror(stdin)) {
-            break;
-        }
-
-
+        printf("Повторить? 1 — да, 0 — нет:\n");
 
         while (1) {
-            printf("Повторить? 1 — да, 0 — нет: ");
-            fflush(stdout);
+            if (fgets(line, sizeof(line), stdin) == NULL) {
+                freopen("CONIN$", "r", stdin);
 
-            if (scanf("%127s", token) != 1) {
-                return 0;
+                if (fgets(line, sizeof(line), stdin) == NULL) {
+                    return 0;
+                }
             }
 
-            clear_input();
+            if (line[1] == '\n' || line[1] == '\0') {
+                if (line[0] == '0') {
+                    return 0;
+                }
 
-            if (strcmp(token, "0") == 0 || strcmp(token, "1") == 0) {
-                repeat = token[0] - '0';
-                break;
+                if (line[0] == '1') {
+                    break;
+                }
             }
 
-            printf("Введите 1 или 0.\n");
-        }
+            while (strchr(line, '\n') == NULL &&
+                   fgets(line, sizeof(line), stdin) != NULL) {
+            }
 
-        if (repeat == 0) {
-            break;
+            printf("Введите 1 или 0:\n");
         }
     }
-
-    return 0;
 }
